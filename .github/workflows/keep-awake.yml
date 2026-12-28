@@ -1,13 +1,22 @@
-# Opens the health page of the hosted practice copy every 5 minutes, so the free host does not put it to sleep.
+# Keeps the hosted practice copy awake: the free host puts it to sleep after 15 minutes without a visit.
+# GitHub starts timed jobs late or skips them, so one run does not visit once: it visits every 5 minutes for 5.5 hours.
+# A new run starts every hour and takes over from the one before it.
 name: Keep the practice copy awake
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions: {}
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 340
     steps:
-      - run: curl -s -m 90 -o /dev/null -w "%{http_code}\n" https://nexgen-operations-practice.onrender.com/healthz
+      - run: |
+          for i in $(seq 1 66); do
+            curl -s -m 90 -o /dev/null -w "%{http_code} $(date -u +%H:%M)\n" https://nexgen-operations-practice.onrender.com/healthz || true
+            sleep 300
+          done
